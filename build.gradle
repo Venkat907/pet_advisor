@@ -6,7 +6,7 @@ plugins {
 
 group = 'com.pet.system'
 version = '0.0.1-SNAPSHOT'
-layout.buildDirectory.set(file("${System.getProperty('user.home')}/.pet_build"))
+
 
 java {
 	toolchain {

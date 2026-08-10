@@ -12,6 +12,12 @@
 const SUPABASE_URL = 'https://sxuumgdbytdjrbpfjnzv.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN4dXVtZ2RieXRkanJicGZqbnp2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5ODkzNTMsImV4cCI6MjEwMDU2NTM1M30.5wIB_KXHjYpcaBwHr80G_M9tbldBEoC-mtyHqykmJc0';
 
+// Backend API base URL — points to Render in production, localhost in development
+const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? ''  // relative URLs work fine on localhost (Spring Boot serves everything)
+    : 'https://pet-advisor-backend.onrender.com';  // ← Render backend URL (update after deployment)
+
+
 function getSupabase() {
     if (window._supabaseInstance) return window._supabaseInstance;
     try {
@@ -361,7 +367,7 @@ async function syncWithBackend(email, session = null) {
     let backendSuccess = false;
 
     try {
-        const res = await fetch('/api/auth/supabase/login', {
+        const res = await fetch(`${API_BASE}/api/auth/supabase/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email: email })
@@ -446,7 +452,7 @@ async function performLocationSearch() {
     showToast(`Fetching weather for ${location}...`, 'info');
 
     try {
-        const res = await fetch(`/api/weather/current?location=${encodeURIComponent(location)}`);
+        const res = await fetch(`${API_BASE}/api/weather/current?location=${encodeURIComponent(location)}`);
         const weather = await res.json();
 
         if (res.ok) {
@@ -482,7 +488,7 @@ async function loadDashboard() {
     // Default to Hyderabad if no weather loaded yet
     if (!App.currentWeather) {
         try {
-            const res = await fetch('/api/weather/current?location=Hyderabad');
+            const res = await fetch(`${API_BASE}/api/weather/current?location=Hyderabad`);
             if (res.ok) {
                 App.currentWeather = await res.json();
                 updateWeatherWidgets(App.currentWeather);
@@ -494,7 +500,7 @@ async function loadDashboard() {
 
 async function loadAllAnimals() {
     try {
-        const res = await fetch('/api/animals');
+        const res = await fetch(`${API_BASE}/api/animals`);
         if (res.ok) {
             App.allAnimals = await res.json();
         }
@@ -576,7 +582,7 @@ async function loadRecommendations() {
         const params = new URLSearchParams({ location, minScore });
         if (filterCat !== 'all') params.append('category', filterCat);
 
-        const res = await fetch(`/api/recommendations/suitable?${params.toString()}`, {
+        const res = await fetch(`${API_BASE}/api/recommendations/suitable?${params.toString()}`, {
             headers: App.token ? { Authorization: `Bearer ${App.token}` } : {}
         });
 
@@ -784,8 +790,8 @@ async function viewAnimalDetails(animalId, encodedLocation) {
 
     try {
         const [detailRes, recRes] = await Promise.all([
-            fetch(`/api/animals/${animalId}`),
-            fetch(`/api/recommendations/calculate?animalId=${animalId}&location=${encodeURIComponent(location)}`, {
+            fetch(`${API_BASE}/api/animals/${animalId}`),
+            fetch(`${API_BASE}/api/recommendations/calculate?animalId=${animalId}&location=${encodeURIComponent(location)}`, {
                 headers: App.token ? { Authorization: `Bearer ${App.token}` } : {}
             })
         ]);
@@ -865,7 +871,7 @@ async function viewAnimalDetails(animalId, encodedLocation) {
         let isFav = false;
         if (App.token) {
             try {
-                const favRes = await fetch(`/api/favorites/${animalId}/check`, {
+                const favRes = await fetch(`${API_BASE}/api/favorites/${animalId}/check`, {
                     headers: { Authorization: `Bearer ${App.token}` }
                 });
                 if (favRes.ok) {
@@ -1082,7 +1088,7 @@ async function toggleFavorite(animalId, btn) {
     const method = isSaved ? 'DELETE' : 'POST';
 
     try {
-        const res = await fetch(`/api/favorites/${animalId}`, {
+        const res = await fetch(`${API_BASE}/api/favorites/${animalId}`, {
             method,
             headers: { Authorization: `Bearer ${App.token}` }
         });
@@ -1111,7 +1117,7 @@ async function downloadReport(animalId, encodedLocation) {
     showToast('Generating PDF report...', 'info');
 
     try {
-        const res = await fetch(`/api/reports/download?animalId=${animalId}&location=${encodeURIComponent(location)}`, {
+        const res = await fetch(`${API_BASE}/api/reports/download?animalId=${animalId}&location=${encodeURIComponent(location)}`, {
             headers: App.token ? { Authorization: `Bearer ${App.token}` } : {}
         });
 
@@ -1166,8 +1172,8 @@ async function performComparison() {
 
     try {
         const [compRes, weatherRes] = await Promise.all([
-            fetch(`/api/animals/compare?ids=${ids}`),
-            fetch(`/api/weather/current?location=${encodeURIComponent(location)}`)
+            fetch(`${API_BASE}/api/animals/compare?ids=${ids}`),
+            fetch(`${API_BASE}/api/weather/current?location=${encodeURIComponent(location)}`)
         ]);
 
         const animals = await compRes.json();
@@ -1176,7 +1182,7 @@ async function performComparison() {
         // Calculate suitability for each
         const suites = await Promise.all(animals.map(async item => {
             try {
-                const res = await fetch(`/api/recommendations/calculate?animalId=${item.animal.id}&location=${encodeURIComponent(location)}`,
+                const res = await fetch(`${API_BASE}/api/recommendations/calculate?animalId=${item.animal.id}&location=${encodeURIComponent(location)}`,
                     { headers: App.token ? { Authorization: `Bearer ${App.token}` } : {} });
                 return res.ok ? (await res.json()).suitability : null;
             } catch (e) { return null; }
@@ -1350,7 +1356,7 @@ function getScoreMeta(score) {
 // =============================================
 async function loadAdminDashboard() {
     try {
-        const res = await fetch('/api/admin/analytics', {
+        const res = await fetch(`${API_BASE}/api/admin/analytics`, {
             headers: { Authorization: `Bearer ${App.token}` }
         });
 
@@ -1438,7 +1444,7 @@ async function loadAdminAnimalTable() {
     if (!tbody) return;
 
     try {
-        const res = await fetch('/api/animals');
+        const res = await fetch(`${API_BASE}/api/animals`);
         const animals = res.ok ? await res.json() : [];
 
         if (animals.length === 0) {
@@ -1571,7 +1577,7 @@ async function deleteAnimal(id) {
     if (!confirm('Are you sure you want to delete this animal profile? This action cannot be undone.')) return;
 
     try {
-        const res = await fetch(`/api/admin/animals/${id}`, {
+        const res = await fetch(`${API_BASE}/api/admin/animals/${id}`, {
             method: 'DELETE',
             headers: { Authorization: `Bearer ${App.token}` }
         });
@@ -1618,7 +1624,7 @@ async function submitChatMessage(event) {
     const typingId = appendTypingIndicator();
 
     try {
-        const res = await fetch('/api/chat', {
+        const res = await fetch(`${API_BASE}/api/chat`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', ...(App.token ? { Authorization: `Bearer ${App.token}` } : {}) },
             body: JSON.stringify({ message })
@@ -1693,7 +1699,7 @@ async function submitFeedback(event) {
     status.className = 'text-xs text-center font-bold text-slate-400';
 
     try {
-        const res = await fetch('/api/feedback', {
+        const res = await fetch(`${API_BASE}/api/feedback`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name, email, message })
