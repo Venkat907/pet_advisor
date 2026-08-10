@@ -21,8 +21,8 @@ RUN ./gradlew bootJar -x test --no-daemon
 FROM eclipse-temurin:19-jre-alpine
 WORKDIR /app
 
-# Copy JAR from build stage
-COPY --from=build /root/.pet_build/libs/*.jar app.jar
+# Copy JAR from build stage (default Gradle output: build/libs/)
+COPY --from=build /app/build/libs/*.jar app.jar
 
 # Expose port (Render/Railway sets PORT env variable)
 EXPOSE 8080
