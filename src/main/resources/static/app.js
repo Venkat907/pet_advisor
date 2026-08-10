@@ -10,7 +10,7 @@
 // =============================================
 // Initialize Supabase
 const SUPABASE_URL = 'https://sxuumgdbytdjrbpfjnzv.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_UxqNgXen5GzNQzak7Lahug_oM6pTZ1j';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN4dXVtZ2RieXRkanJicGZqbnp2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5ODkzNTMsImV4cCI6MjEwMDU2NTM1M30.5wIB_KXHjYpcaBwHr80G_M9tbldBEoC-mtyHqykmJc0';
 
 function getSupabase() {
     if (window._supabaseInstance) return window._supabaseInstance;
