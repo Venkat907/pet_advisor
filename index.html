@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClimatePet - Animal Suitability & Smart Recommendation System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4', 300: '#5eead4', 400: '#2dd4bf', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e', 800: '#115e59', 900: '#134e4a', 950: '#042f2e' },
+                    },
+                    fontFamily: { 'outfit': ['Outfit', 'sans-serif'], 'inter': ['Inter', 'sans-serif'] },
+                    animation: { 'bounce-slow': 'bounce 3s infinite', 'spin-slow': 'spin 8s linear infinite' }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Supabase JS SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans transition-colors duration-300">
+
+    <!-- Glowing Background blobs for premium dark mode aesthetics -->
+    <div class="fixed top-0 left-0 w-full h-full pointer-events-none overflow-hidden z-0">
+        <div class="absolute -top-[20%] -left-[10%] w-[50%] h-[50%] rounded-full bg-emerald-500/10 blur-[120px] dark:bg-emerald-500/5"></div>
+        <div class="absolute -bottom-[20%] -right-[10%] w-[50%] h-[50%] rounded-full bg-blue-500/10 blur-[120px] dark:bg-blue-500/5"></div>
+    </div>
+
+    <!-- Sticky Blurred Glass Header -->
+    <header class="sticky top-0 z-40 w-full backdrop-blur-md bg-white/75 border-b border-slate-100 dark:bg-slate-900/75 dark:border-slate-800 transition-colors duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <a href="#" onclick="showSection('landing')" class="flex items-center space-x-2">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-blue-500 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-paw text-lg"></i>
+                </div>
+                <span class="text-xl font-bold tracking-tight font-outfit bg-gradient-to-r from-brand-600 to-blue-500 bg-clip-text text-transparent">ClimatePet</span>
+            </a>
+
+            <!-- Desktop Nav Links -->
+            <nav class="hidden md:flex space-x-8 text-sm font-medium">
+                <a href="#about" onclick="showSection('landing')" class="hover:text-brand-500 transition-colors py-2">About</a>
+                <a href="#features" onclick="showSection('landing')" class="hover:text-brand-500 transition-colors py-2">Features</a>
+                <a href="#how-it-works" onclick="showSection('landing')" class="hover:text-brand-500 transition-colors py-2">How It Works</a>
+                <a href="#demo" onclick="showSection('landing')" class="hover:text-brand-500 transition-colors py-2">Demo</a>
+                <a href="#" onclick="showSection('dashboard')" class="nav-item hover:text-brand-500 transition-colors py-2 hidden" id="nav-dashboard">Dashboard</a>
+                <a href="#" onclick="showSection('compare')" class="nav-item hover:text-brand-500 transition-colors py-2">Compare</a>
+                <a href="#" onclick="showSection('admin')" class="nav-item hover:text-brand-500 transition-colors py-2 hidden" id="nav-admin">Admin Portal</a>
+            </nav>
+
+            <!-- Theme Toggle and Login/User button -->
+            <div class="flex items-center space-x-4">
+                <button onclick="toggleTheme()" class="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">
+                    <i class="fa-solid fa-moon dark:hidden text-md"></i>
+                    <i class="fa-solid fa-sun hidden dark:block text-md text-amber-400"></i>
+                </button>
+                <div id="auth-buttons">
+                    <button onclick="openAuthModal()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-brand-600 to-blue-500 text-white font-medium text-sm shadow-md hover:shadow-lg hover:brightness-110 active:scale-95 transition-all">
+                        <i class="fa-solid fa-sign-in mr-2"></i>Login
+                    </button>
+                </div>
+                <div id="user-profile" class="hidden flex items-center space-x-3">
+                    <span class="text-sm font-semibold hidden lg:inline" id="user-display-name">Pet Owner</span>
+                    <button onclick="logout()" class="px-4 py-2 rounded-xl border border-rose-200 dark:border-rose-900/30 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20 text-sm font-semibold transition-all">
+                        <i class="fa-solid fa-sign-out mr-1"></i>Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN SECTIONS -->
+    <main class="relative z-10 min-h-screen">
+
+        <!-- ================= LANDING SECTION ================= -->
+        <section id="landing-section" class="section-view max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-24">
+            
+            <!-- Hero Section -->
+            <div class="grid md:grid-cols-2 gap-12 items-center pt-8">
+                <div class="space-y-6">
+                    <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-brand-600 dark:text-brand-400 text-xs font-semibold">
+                        <i class="fa-solid fa-circle-dot animate-pulse"></i>
+                        <span>AI-Powered Location & Climate Suitability Analysis</span>
+                    </div>
+                    <h1 class="text-5xl sm:text-6xl font-extrabold font-outfit tracking-tight leading-tight">
+                        Keep Pets Healthy in Their <span class="bg-gradient-to-r from-brand-600 to-blue-500 bg-clip-text text-transparent">Ideal Climate</span>
+                    </h1>
+                    <p class="text-lg text-slate-600 dark:text-slate-300 max-w-lg">
+                        Adopting an animal that doesn't fit your local climate can lead to health stress, Vet bills, and anxiety. Our system calculates scientific suitability scores and smart care tips to keep pets thriving.
+                    </p>
+                    <div class="flex flex-wrap gap-4 pt-2">
+                        <button onclick="showSection('dashboard')" class="px-8 py-3.5 rounded-xl bg-gradient-to-r from-brand-600 to-blue-500 text-white font-bold shadow-lg shadow-emerald-500/20 hover:shadow-xl hover:brightness-110 active:scale-95 transition-all">
+                            Check Climate Match <i class="fa-solid fa-arrow-right ml-2"></i>
+                        </button>
+                        <a href="#demo" class="px-8 py-3.5 rounded-xl border border-slate-200 dark:border-slate-800 font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition-all flex items-center">
+                            Try Interactive Demo
+                        </a>
+                    </div>
+                </div>
+                <!-- Hero Image with floating stats -->
+                <div class="relative flex justify-center">
+                    <div class="w-full max-w-md aspect-square rounded-3xl bg-gradient-to-tr from-brand-100 to-blue-50 dark:from-slate-800 dark:to-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center p-6 shadow-2xl relative overflow-hidden">
+                        <img id="hero-dynamic-image" src="https://images.unsplash.com/photo-1543466835-00a7907e9de1?w=800" alt="Happy pet" class="w-full h-full object-cover rounded-2xl shadow-lg">
+                        
+                        <!-- Floating Suitability Tag Widget -->
+                        <div class="absolute bottom-10 left-10 p-4 rounded-2xl backdrop-blur-md bg-white/95 border border-slate-100 dark:bg-slate-900/95 dark:border-slate-800 shadow-xl flex items-center space-x-3 animate-bounce-slow">
+                            <div class="w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center text-brand-600 font-bold text-lg">94%</div>
+                            <div>
+                                <h4 class="font-bold text-sm">Husky in Srinagar</h4>
+                                <p class="text-xs text-brand-500 font-semibold"><i class="fa-solid fa-circle-check"></i> Excellent Match</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Floating Weather Widget -->
+                        <div class="absolute top-10 right-10 p-4 rounded-2xl backdrop-blur-md bg-white/95 border border-slate-100 dark:bg-slate-900/95 dark:border-slate-800 shadow-xl flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-950/30 flex items-center justify-center text-amber-500 text-lg">
+                                <i class="fa-solid fa-sun animate-spin-slow"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-sm" id="hero-city-name">Chennai</h4>
+                                <p class="text-xs text-slate-500" id="hero-city-temp">34.0°C | Hot & Humid</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Project Introduction -->
+            <div id="about" class="space-y-8 text-center max-w-3xl mx-auto">
+                <h2 class="text-3xl font-bold font-outfit tracking-tight sm:text-4xl">The Climate Compatibility Problem</h2>
+                <p class="text-lg text-slate-600 dark:text-slate-300">
+                    Many pet adopters do not realize that variables like temperature, humidity, rainfall, and altitude are critical determinants of animal welfare. A Siberian Husky is genetically engineered for freeze-tolerance; keeping them in tropical climates like Chennai causes high stress. Similarly, high-altitude animals like Alpacas suffer respiratory problems in damp lowlands. ClimatePet bridges this gap by offering a transparent compatibility evaluation engine.
+                </p>
+            </div>
+
+            <!-- Features -->
+            <div id="features" class="space-y-12">
+                <div class="text-center space-y-4">
+                    <h2 class="text-3xl font-bold font-outfit tracking-tight">System Core Capabilities</h2>
+                    <p class="text-slate-600 dark:text-slate-400 max-w-xl mx-auto">Providing science-backed decision tools for pet lovers, hobby farmers, and conservationists.</p>
+                </div>
+                <div class="grid md:grid-cols-3 gap-8">
+                    <!-- Feature 1 -->
+                    <div class="p-8 rounded-3xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all space-y-4">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-brand-600 text-xl"><i class="fa-solid fa-calculator"></i></div>
+                        <h3 class="text-xl font-bold">Climate Engine</h3>
+                        <p class="text-slate-600 dark:text-slate-400 text-sm">Calculates compatibility index scores based on 4 meteorological inputs: temperature, humidity, precipitation, and elevation.</p>
+                    </div>
+                    <!-- Feature 2 -->
+                    <div class="p-8 rounded-3xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all space-y-4">
+                        <div class="w-12 h-12 rounded-2xl bg-blue-500/10 flex items-center justify-center text-blue-500 text-xl"><i class="fa-solid fa-robot"></i></div>
+                        <h3 class="text-xl font-bold">AI Vet Assistant</h3>
+                        <p class="text-slate-600 dark:text-slate-400 text-sm">Chatbot offering specialized guidance on climate mitigation (A/C times, cooling beds, diet alterations) for domestic and exotic breeds.</p>
+                    </div>
+                    <!-- Feature 3 -->
+                    <div class="p-8 rounded-3xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all space-y-4">
+                        <div class="w-12 h-12 rounded-2xl bg-violet-500/10 flex items-center justify-center text-violet-500 text-xl"><i class="fa-solid fa-file-pdf"></i></div>
+                        <h3 class="text-xl font-bold">PDF Reports</h3>
+                        <p class="text-slate-600 dark:text-slate-400 text-sm">Download full PDF printouts detailing local weather conditions, animal statistics, vaccination timings, and seasonal care directions.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- How It Works -->
+            <div id="how-it-works" class="space-y-12">
+                <div class="text-center space-y-4">
+                    <h2 class="text-3xl font-bold font-outfit tracking-tight">How It Works</h2>
+                    <p class="text-slate-600 dark:text-slate-400 max-w-xl mx-auto">Find out animal suitability in three simple steps.</p>
+                </div>
+                <div class="grid md:grid-cols-3 gap-8 relative">
+                    <!-- Step 1 -->
+                    <div class="text-center space-y-3 p-6">
+                        <div class="w-14 h-14 rounded-full bg-gradient-to-tr from-brand-600 to-blue-500 text-white flex items-center justify-center font-bold text-lg mx-auto shadow-md">1</div>
+                        <h3 class="font-bold text-lg">Input Location</h3>
+                        <p class="text-slate-600 dark:text-slate-400 text-sm">We automatically detect your current coordinates or you can query any city globally.</p>
+                    </div>
+                    <!-- Step 2 -->
+                    <div class="text-center space-y-3 p-6">
+                        <div class="w-14 h-14 rounded-full bg-gradient-to-tr from-brand-600 to-blue-500 text-white flex items-center justify-center font-bold text-lg mx-auto shadow-md">2</div>
+                        <h3 class="font-bold text-lg">Select Animal</h3>
+                        <p class="text-slate-600 dark:text-slate-400 text-sm">Browse our preloaded species records covering pets, farm animals, and exotic breeds.</p>
+                    </div>
+                    <!-- Step 3 -->
+                    <div class="text-center space-y-3 p-6">
+                        <div class="w-14 h-14 rounded-full bg-gradient-to-tr from-brand-600 to-blue-500 text-white flex items-center justify-center font-bold text-lg mx-auto shadow-md">3</div>
+                        <h3 class="font-bold text-lg">Read Compatibility</h3>
+                        <p class="text-slate-600 dark:text-slate-400 text-sm">Review transparent compatibility grades, reason breakdowns, and download care charts.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Climate Suitability Demo Widget (Unauthenticated Demo) -->
+            <div id="demo" class="p-8 rounded-3xl bg-gradient-to-tr from-slate-900 to-slate-950 text-white border border-slate-800 shadow-xl space-y-8 relative overflow-hidden">
+                <div class="absolute -top-10 -right-10 w-40 h-40 bg-emerald-500/10 rounded-full blur-2xl"></div>
+                <div class="space-y-2 text-center md:text-left">
+                    <h2 class="text-3xl font-bold font-outfit tracking-tight">Try the Climate Match Demo</h2>
+                    <p class="text-slate-400 text-sm">Quickly evaluate animal compatibility for predefined regions below without logging in.</p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <!-- Demo Form Inputs -->
+                    <div class="space-y-6">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-300 mb-2">Select a Location / State (28 States & UTs)</label>
+                            <select id="demo-city" onchange="runDemoEngine()" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                <option value="andhra">Andhra Pradesh - Visakhapatnam (Hot Coastal)</option>
+                                <option value="arunachal">Arunachal Pradesh - Itanagar (Cool Mountain)</option>
+                                <option value="assam">Assam - Guwahati (High Monsoon Rain)</option>
+                                <option value="bihar">Bihar - Patna (Subtropical Plain)</option>
+                                <option value="chhattisgarh">Chhattisgarh - Raipur (Hot Savanna)</option>
+                                <option value="delhi">Delhi NCR (Extreme Summer & Cold Winter)</option>
+                                <option value="goa">Goa - Panaji (Tropical Coastal Wet)</option>
+                                <option value="gujarat">Gujarat - Ahmedabad (Arid & Semi-Arid Hot)</option>
+                                <option value="haryana">Haryana - Gurugram (Semi-Arid Extreme)</option>
+                                <option value="himachal">Himachal Pradesh - Shimla (Cold Mountain)</option>
+                                <option value="j&k">Jammu & Kashmir - Srinagar (Cold Alpine)</option>
+                                <option value="jharkhand">Jharkhand - Ranchi (Moderate Plateau)</option>
+                                <option value="karnataka">Karnataka - Bengaluru (Pleasant Moderate)</option>
+                                <option value="kerala">Kerala - Kochi (Tropical High Rainfall)</option>
+                                <option value="ladakh">Ladakh - Leh (High Cold Desert)</option>
+                                <option value="mp">Madhya Pradesh - Bhopal (Hot Savanna)</option>
+                                <option value="maharashtra">Maharashtra - Mumbai (Coastal Humid)</option>
+                                <option value="manipur">Manipur - Imphal (Cool Subtropical)</option>
+                                <option value="meghalaya">Meghalaya - Shillong (Highland Heavy Rain)</option>
+                                <option value="mizoram">Mizoram - Aizawl (Cool Mild Mountain)</option>
+                                <option value="nagaland">Nagaland - Kohima (Cool Subtropical)</option>
+                                <option value="odisha">Odisha - Bhubaneswar (Hot & Humid Plain)</option>
+                                <option value="punjab">Punjab - Ludhiana (Semi-Arid Plain)</option>
+                                <option value="rajasthan">Rajasthan - Jaipur (Arid Desert)</option>
+                                <option value="sikkim">Sikkim - Gangtok (Cold Himalayan)</option>
+                                <option value="tn">Tamil Nadu - Chennai (Hot Coastal)</option>
+                                <option value="telangana" selected>Telangana - Hyderabad (Hot & Semi-Arid)</option>
+                                <option value="tripura">Tripura - Agartala (Humid Tropical)</option>
+                                <option value="up">Uttar Pradesh - Lucknow (Subtropical Plain)</option>
+                                <option value="uttarakhand">Uttarakhand - Dehradun (Cool Mountain Valley)</option>
+                                <option value="wb">West Bengal - Kolkata (Hot Delta Humid)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-300 mb-2">Select an Animal Species</label>
+                            <select id="demo-animal" onchange="runDemoEngine()" class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                <option value="1">Siberian Husky (Cold Climate Dog)</option>
+                                <option value="2">Golden Retriever (Temperate Dog)</option>
+                                <option value="7">Indian Pariah Dog / Indie (Native Heat Dog)</option>
+                                <option value="10">German Shepherd (Working Dog)</option>
+                                <option value="15">Poodle (Companion Dog)</option>
+                                <option value="16">Beagle (Small Active Dog)</option>
+                                <option value="17">Pug (Indoor Small Dog)</option>
+                                <option value="18">Rottweiler (Guard Dog)</option>
+                                <option value="19">Boxer (High Energy Dog)</option>
+                                <option value="20">Shih Tzu (Small Long-Fur Dog)</option>
+                                <option value="5">Persian Cat (Indoor Flat-Face Cat)</option>
+                                <option value="11">Bengal Cat (Tropical Active Cat)</option>
+                                <option value="21">Siamese Cat (Sleek Pet Cat)</option>
+                                <option value="22">Maine Coon (Large Heavy-Fur Cat)</option>
+                                <option value="6">Angora Rabbit (Small Sensitive Pet)</option>
+                                <option value="23">Guinea Pig (Small Herbivore Pet)</option>
+                                <option value="3">Camel - Dromedary (Desert Arid Livestock)</option>
+                                <option value="4">Alpaca (Highland Alpine Livestock)</option>
+                                <option value="8">Murrah Buffalo (Water Livestock)</option>
+                                <option value="9">Sahiwal Cow (Native Heat Dairy Cattle)</option>
+                                <option value="24">Gir Cow (Heat Tolerant Dairy Cattle)</option>
+                                <option value="25">Jersey Cow (Temperate Dairy Cattle)</option>
+                                <option value="14">Himalayan Sheep - Gaddi (Cold Alpine Sheep)</option>
+                                <option value="26">Merino Sheep (Fine Wool Sheep)</option>
+                                <option value="13">Aseel Chicken (Hardy Native Gamefowl)</option>
+                                <option value="27">Kadaknath Chicken (Black Native Poultry)</option>
+                                <option value="28">Emu (Large Flightless Bird)</option>
+                                <option value="12">Green Iguana (Exotic Tropical Reptile)</option>
+                                <option value="29">Indian Star Tortoise (Dry Land Reptile)</option>
+                                <option value="30">Goldfish (Freshwater Aquarium Fish)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <!-- Demo Result output -->
+                    <div class="p-6 rounded-2xl bg-slate-800/50 border border-slate-700/60 flex flex-col justify-center space-y-4" id="demo-result-card">
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-400 text-sm font-semibold">Climate Match Score</span>
+                            <span id="demo-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-400">Not Recommended</span>
+                        </div>
+                        <div class="flex items-baseline space-x-2">
+                            <span id="demo-score" class="text-5xl font-black font-outfit text-rose-500">35%</span>
+                            <span class="text-slate-400">compatibility</span>
+                        </div>
+                        <p id="demo-explanation" class="text-sm text-slate-300">
+                            The climate is not suitable for Siberian Husky. The local temperature in Chennai (34.0°C) is significantly hotter than their preferred comfort zone.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FAQ Section -->
+            <div class="space-y-8 max-w-4xl mx-auto">
+                <h2 class="text-3xl font-bold font-outfit tracking-tight text-center">Frequently Asked Questions</h2>
+                <div class="space-y-4">
+                    <!-- FAQ 1 -->
+                    <div class="p-6 rounded-2xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm">
+                        <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between font-bold text-left">
+                            <span>Does this mean my animal will not survive in a different climate?</span>
+                            <i class="fa-solid fa-chevron-down transition-transform"></i>
+                        </button>
+                        <p class="mt-4 text-slate-600 dark:text-slate-400 text-sm hidden">
+                            No. Animals can survive under severe environmental management, but their biological welfare will be compromised. A Husky in Hyderabad can survive, but it requires continuous indoor air conditioning, limited outdoor runs, and has a higher risk of joint disease, heat exhaustion, and mental depression.
+                        </p>
+                    </div>
+                    <!-- FAQ 2 -->
+                    <div class="p-6 rounded-2xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm">
+                        <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between font-bold text-left">
+                            <span>How is the suitability score calculated?</span>
+                            <i class="fa-solid fa-chevron-down transition-transform"></i>
+                        </button>
+                        <p class="mt-4 text-slate-600 dark:text-slate-400 text-sm hidden">
+                            We calculate an index based on four weights: Temperature Compatibility (40%), Humidity (25%), Annual Rainfall (20%), and Altitude (15%). Points are penalized if the regional values fall outside the optimal comfort thresholds of the species.
+                        </p>
+                    </div>
+                    <!-- FAQ 3 -->
+                    <div class="p-6 rounded-2xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm">
+                        <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between font-bold text-left">
+                            <span>Can I use this for farm animals and livestock relocation?</span>
+                            <i class="fa-solid fa-chevron-down transition-transform"></i>
+                        </button>
+                        <p class="mt-4 text-slate-600 dark:text-slate-400 text-sm hidden">
+                            Yes. The database contains profiles for livestock such as Alpacas and Camels. Farmers can evaluate whether these animals are a match for their regional climate to avoid high maintenance costs or shelter restructuring bills.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact Section -->
+            <div class="p-8 rounded-3xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-xl max-w-2xl mx-auto space-y-6">
+                <h2 class="text-3xl font-bold font-outfit tracking-tight text-center">Have Questions? Reach Out</h2>
+                <form id="feedback-form" onsubmit="submitFeedback(event)" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Name</label>
+                            <input type="text" id="feedback-name" required class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Email Address</label>
+                            <input type="email" id="feedback-email" required class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Your Message</label>
+                        <textarea id="feedback-message" rows="4" required class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                    </div>
+                    <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-600 to-blue-500 text-white font-bold transition-all shadow-md hover:shadow-lg active:scale-95">
+                        Send Message
+                    </button>
+                    <p id="feedback-status" class="text-xs text-center font-semibold mt-2"></p>
+                </form>
+            </div>
+
+            <!-- Footer -->
+            <footer class="pt-12 border-t border-slate-200 dark:border-slate-900 text-slate-400 text-sm flex flex-col md:flex-row items-center justify-between gap-4">
+                <p>&copy; 2026 ClimatePet - Animal Suitability & Smart Recommendation System. All rights reserved.</p>
+                <div class="flex space-x-6">
+                    <a href="#" class="hover:text-brand-500"><i class="fa-brands fa-github text-lg"></i></a>
+                    <a href="#" class="hover:text-brand-500"><i class="fa-brands fa-linkedin text-lg"></i></a>
+                    <a href="#" class="hover:text-brand-500"><i class="fa-brands fa-twitter text-lg"></i></a>
+                </div>
+            </footer>
+        </section>
+
+
+        <!-- ================= APP DASHBOARD SECTION ================= -->
+        <section id="dashboard-section" class="section-view max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 hidden">
+            
+            <!-- Dashboard Title / Location Control -->
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-3xl font-black font-outfit">Weather & Suitability Dashboard</h1>
+                    <p class="text-slate-500 dark:text-slate-400">Scan animals compatible with your local climate.</p>
+                </div>
+                <!-- Location Search Bar -->
+                <div class="flex items-center space-x-2 w-full md:w-auto">
+                    <button onclick="detectLocation()" class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-brand-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all" title="Detect Current Location">
+                        <i class="fa-solid fa-location-crosshairs text-md"></i>
+                    </button>
+                    <div class="relative flex-1 md:flex-none">
+                        <input type="text" id="search-location" placeholder="Enter city name..." class="w-full md:w-64 pl-10 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-4 text-slate-400"></i>
+                    </div>
+                    <button onclick="performLocationSearch()" class="px-5 py-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold transition-all">
+                        Search
+                    </button>
+                </div>
+            </div>
+
+            <!-- Weather Widget Layout -->
+            <div class="grid md:grid-cols-3 gap-6" id="weather-dashboard-widgets">
+                <!-- Weather Primary -->
+                <div class="p-6 rounded-3xl bg-gradient-to-tr from-brand-600 to-blue-600 text-white shadow-lg space-y-6 relative overflow-hidden">
+                    <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-white/10 rounded-full blur-xl"></div>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h2 class="text-2xl font-bold font-outfit" id="widget-location">Hyderabad, IN</h2>
+                            <p class="text-brand-100 text-sm font-semibold" id="widget-climate">Semi-Arid Subtropical</p>
+                        </div>
+                        <i class="fa-solid fa-cloud-sun text-3xl opacity-80"></i>
+                    </div>
+                    <div class="flex items-baseline space-x-2">
+                        <span class="text-6xl font-black font-outfit tracking-tight" id="widget-temp">32.5</span>
+                        <span class="text-2xl font-bold">°C</span>
+                    </div>
+                    <div class="flex items-center justify-between text-brand-100 text-sm border-t border-white/20 pt-4">
+                        <span>Season: <strong id="widget-season">Summer</strong></span>
+                        <span>Altitude: <strong id="widget-altitude">542m</strong></span>
+                    </div>
+                </div>
+
+                <!-- Weather Details grid -->
+                <div class="md:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-4">
+                    <!-- Widget 1: Humidity -->
+                    <div class="p-5 rounded-2xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm flex items-center space-x-4">
+                        <div class="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500 text-lg"><i class="fa-solid fa-droplet"></i></div>
+                        <div>
+                            <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Humidity</p>
+                            <h4 class="font-extrabold text-lg" id="widget-humidity">45%</h4>
+                        </div>
+                    </div>
+                    <!-- Widget 2: Rainfall -->
+                    <div class="p-5 rounded-2xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm flex items-center space-x-4">
+                        <div class="w-10 h-10 rounded-xl bg-cyan-500/10 flex items-center justify-center text-cyan-500 text-lg"><i class="fa-solid fa-cloud-showers-heavy"></i></div>
+                        <div>
+                            <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Rainfall</p>
+                            <h4 class="font-extrabold text-lg" id="widget-rainfall">812 mm</h4>
+                        </div>
+                    </div>
+                    <!-- Widget 3: Wind Speed -->
+                    <div class="p-5 rounded-2xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm flex items-center space-x-4">
+                        <div class="w-10 h-10 rounded-xl bg-slate-500/10 flex items-center justify-center text-slate-500 text-lg"><i class="fa-solid fa-wind"></i></div>
+                        <div>
+                            <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Wind Speed</p>
+                            <h4 class="font-extrabold text-lg" id="widget-wind">3.8 m/s</h4>
+                        </div>
+                    </div>
+                    <!-- Widget 4: UV Index -->
+                    <div class="p-5 rounded-2xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm flex items-center space-x-4">
+                        <div class="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-500 text-lg"><i class="fa-solid fa-sun"></i></div>
+                        <div>
+                            <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">UV Index</p>
+                            <h4 class="font-extrabold text-lg" id="widget-uv">8.5</h4>
+                        </div>
+                    </div>
+                    <!-- Widget 5: Air Quality -->
+                    <div class="p-5 rounded-2xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm flex items-center space-x-4">
+                        <div class="w-10 h-10 rounded-xl bg-rose-500/10 flex items-center justify-center text-rose-500 text-lg"><i class="fa-solid fa-smog"></i></div>
+                        <div>
+                            <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Air Quality</p>
+                            <h4 class="font-extrabold text-lg" id="widget-aqi">Poor</h4>
+                        </div>
+                    </div>
+                    <!-- Widget 6: Location Marker -->
+                    <div class="p-5 rounded-2xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm flex items-center space-x-4">
+                        <div class="w-10 h-10 rounded-xl bg-violet-500/10 flex items-center justify-center text-violet-500 text-lg"><i class="fa-solid fa-location-dot"></i></div>
+                        <div>
+                            <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Status</p>
+                            <h4 class="font-extrabold text-sm text-brand-500">Live Scanned</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Split Panel -->
+            <div class="grid lg:grid-cols-1 gap-8">
+                <!-- Recommended Animals Panel -->
+                <div class="w-full space-y-6">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-2xl font-bold font-outfit">Computed Recommendations</h2>
+                        <div class="flex flex-wrap gap-2 items-center">
+                            <select id="filter-category" onchange="loadRecommendations()" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-semibold focus:outline-none">
+                                <option value="all">All Categories</option>
+                                <option value="Pet">Pets</option>
+                                <option value="Livestock">Livestock</option>
+                                <option value="Exotic">Exotic</option>
+                                <option value="Poultry">Poultry</option>
+                                <option value="Aquaculture">Aquaculture</option>
+                                <option value="Insect Farming">Insect Farming</option>
+                            </select>
+                            <div class="flex items-center space-x-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-1.5">
+                                <i class="fa-solid fa-filter text-brand-500 text-xs"></i>
+                                <label class="text-xs font-semibold text-slate-500 whitespace-nowrap" for="filter-min-score">Min Score:</label>
+                                <input type="range" id="filter-min-score" min="0" max="90" step="10" value="50"
+                                       oninput="document.getElementById('filter-min-score-val').textContent=this.value+'%'; loadRecommendations()"
+                                       class="w-20 accent-emerald-500">
+                                <span id="filter-min-score-val" class="text-xs font-bold text-brand-600 w-8">50%</span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Grid of Animal Recommendation cards -->
+                    <div class="grid md:grid-cols-3 gap-6" id="dashboard-animals-list">
+                        <!-- Dynamic content injected here -->
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ================= ANIMAL DETAILS / RECOMMENDATION VIEW ================= -->
+        <section id="details-section" class="section-view max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 hidden">
+            <!-- Back navigation button -->
+            <button onclick="showSection('dashboard')" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold transition-all">
+                <i class="fa-solid fa-arrow-left mr-2"></i>Back to Dashboard
+            </button>
+
+            <!-- Suitability Details layout -->
+            <div id="animal-details-content" class="space-y-8">
+                <!-- Injected dynamically by JS -->
+            </div>
+        </section>
+
+
+        <!-- ================= ANIMAL COMPARE SECTION ================= -->
+        <section id="compare-section" class="section-view max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 hidden">
+            <div>
+                <h1 class="text-3xl font-black font-outfit">Compare Animal Suitability</h1>
+                <p class="text-slate-500 dark:text-slate-400">Select multiple animals to compare side-by-side on climate levels and care costs.</p>
+            </div>
+
+            <div class="p-6 rounded-3xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-xl space-y-6">
+                <!-- Selection checkboxes -->
+                <div class="space-y-3">
+                    <h3 class="font-bold text-sm text-slate-400 uppercase tracking-wider">Select Animals to Compare</h3>
+                    <div class="flex flex-wrap gap-4" id="compare-selector-list">
+                        <!-- Injected checkboxes -->
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-2">
+                    <input type="text" id="compare-location" placeholder="Enter target city name..." value="Hyderabad" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <button onclick="performComparison()" class="px-6 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold transition-all shadow-md">
+                        Compare Now
+                    </button>
+                </div>
+
+                <!-- Comparison Table -->
+                <div class="overflow-x-auto rounded-2xl border border-slate-100 dark:border-slate-800 shadow-inner" id="compare-table-container">
+                    <table class="w-full text-left text-sm border-collapse">
+                        <thead class="bg-slate-100 dark:bg-slate-800">
+                            <tr id="compare-table-head">
+                                <th class="p-4 font-bold text-slate-600 dark:text-slate-300">Attribute</th>
+                                <!-- Dynamic animal columns -->
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800" id="compare-table-body">
+                            <!-- Dynamic rows comparing attributes -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ================= ADMIN PORTAL SECTION ================= -->
+        <section id="admin-section" class="section-view max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 hidden">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-3xl font-black font-outfit">Admin Administration Portal</h1>
+                    <p class="text-slate-500 dark:text-slate-400">View database metrics and perform animal CRUD operations.</p>
+                </div>
+                <button onclick="openAddAnimalModal()" class="px-5 py-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-bold transition-all shadow-md">
+                    <i class="fa-solid fa-plus mr-2"></i>Add Animal Profile
+                </button>
+            </div>
+
+            <!-- Analytics Stats Grid -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+                <!-- Stat 1 -->
+                <div class="p-6 rounded-2xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm flex items-center space-x-4">
+                    <div class="w-12 h-12 rounded-xl bg-brand-500/10 flex items-center justify-center text-brand-600 text-xl"><i class="fa-solid fa-users"></i></div>
+                    <div>
+                        <h4 class="text-2xl font-extrabold font-outfit" id="admin-stat-users">0</h4>
+                        <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Total Users</p>
+                    </div>
+                </div>
+                <!-- Stat 2 -->
+                <div class="p-6 rounded-2xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm flex items-center space-x-4">
+                    <div class="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500 text-xl"><i class="fa-solid fa-paw"></i></div>
+                    <div>
+                        <h4 class="text-2xl font-extrabold font-outfit" id="admin-stat-animals">0</h4>
+                        <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Animals Tracked</p>
+                    </div>
+                </div>
+                <!-- Stat 3 -->
+                <div class="p-6 rounded-2xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm flex items-center space-x-4">
+                    <div class="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-500 text-xl"><i class="fa-solid fa-magnifying-glass"></i></div>
+                    <div>
+                        <h4 class="text-2xl font-extrabold font-outfit" id="admin-stat-searches">0</h4>
+                        <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Search Queries</p>
+                    </div>
+                </div>
+                <!-- Stat 4 -->
+                <div class="p-6 rounded-2xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm flex items-center space-x-4">
+                    <div class="w-12 h-12 rounded-xl bg-violet-500/10 flex items-center justify-center text-violet-500 text-xl"><i class="fa-solid fa-square-check"></i></div>
+                    <div>
+                        <h4 class="text-2xl font-extrabold font-outfit" id="admin-stat-recs">0</h4>
+                        <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Calculated Matches</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts and lists split -->
+            <div class="grid lg:grid-cols-3 gap-8">
+                <!-- Analytics Charts -->
+                <div class="lg:col-span-2 p-6 rounded-3xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-xl space-y-6">
+                    <h2 class="text-xl font-bold font-outfit">Match Category Distribution & Analytics</h2>
+                    <div class="w-full h-80 relative flex items-center justify-center">
+                        <canvas id="admin-analytics-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Database Managers Tabs & Tables -->
+                <div class="p-6 rounded-3xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-xl space-y-6">
+                    <h2 class="text-xl font-bold font-outfit">Recent User Search Queries</h2>
+                    <ul class="divide-y divide-slate-100 dark:divide-slate-800 text-sm max-h-80 overflow-y-auto" id="admin-recent-searches">
+                        <!-- Dynamic list -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Feedbacks logs -->
+            <div class="p-6 rounded-3xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-xl space-y-6">
+                <h2 class="text-xl font-bold font-outfit">User Feedback Messages</h2>
+                <div class="overflow-x-auto rounded-xl border border-slate-100 dark:border-slate-800">
+                    <table class="w-full text-left text-sm border-collapse">
+                        <thead class="bg-slate-100 dark:bg-slate-850">
+                            <tr>
+                                <th class="p-4 font-bold text-slate-600 dark:text-slate-350">Name</th>
+                                <th class="p-4 font-bold text-slate-600 dark:text-slate-350">Email</th>
+                                <th class="p-4 font-bold text-slate-600 dark:text-slate-350">Message</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800" id="admin-feedback-table">
+                            <!-- Dynamic feed logs -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Animal List Management Table -->
+            <div class="p-6 rounded-3xl bg-white border border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-xl space-y-6">
+                <h2 class="text-xl font-bold font-outfit">Manage Animal Database Profiles</h2>
+                <div class="overflow-x-auto rounded-xl border border-slate-100 dark:border-slate-800">
+                    <table class="w-full text-left text-sm border-collapse">
+                        <thead class="bg-slate-100 dark:bg-slate-850">
+                            <tr>
+                                <th class="p-4 font-bold text-slate-600 dark:text-slate-350">Name</th>
+                                <th class="p-4 font-bold text-slate-600 dark:text-slate-350">Category</th>
+                                <th class="p-4 font-bold text-slate-600 dark:text-slate-350">Min/Max Temp</th>
+                                <th class="p-4 font-bold text-slate-600 dark:text-slate-350">Min/Max Humid</th>
+                                <th class="p-4 font-bold text-slate-600 dark:text-slate-350">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800" id="admin-animals-table">
+                            <!-- Dynamic CRUD table -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- FLOATING AI ASSISTANT CHAT TOGGLE -->
+    <button onclick="toggleChatDrawer()" class="fixed bottom-6 right-6 w-14 h-14 rounded-full bg-gradient-to-tr from-brand-600 to-blue-500 text-white flex items-center justify-center shadow-lg hover:shadow-xl active:scale-95 transition-all z-40 border border-white/20">
+        <i class="fa-solid fa-robot text-xl"></i>
+        <!-- Unread badge -->
+        <span class="absolute -top-1 -right-1 w-4 h-4 bg-rose-500 rounded-full border-2 border-slate-50 dark:border-slate-950 flex items-center justify-center text-[9px] font-extrabold">1</span>
+    </button>
+
+    <!-- AI CHAT DRAWER PANEL -->
+    <div id="chat-drawer" class="fixed right-0 bottom-0 top-0 w-full sm:w-96 bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-850 shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+        <!-- Chat header -->
+        <div class="p-4 bg-gradient-to-r from-brand-600 to-blue-500 text-white flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <div class="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center text-md"><i class="fa-solid fa-robot animate-bounce-slow"></i></div>
+                <div>
+                    <h3 class="font-bold text-sm">ClimatePet Assistant</h3>
+                    <p class="text-[10px] text-brand-100 font-semibold"><i class="fa-solid fa-circle text-emerald-400 animate-pulse text-[8px] mr-1"></i>Active Expert AI</p>
+                </div>
+            </div>
+            <button onclick="toggleChatDrawer()" class="text-white hover:text-brand-100 text-lg"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- Chat history content area -->
+        <div class="flex-1 p-4 overflow-y-auto space-y-4" id="chat-message-history">
+            <!-- Initial assistant welcome bubble -->
+            <div class="flex space-x-3 items-start">
+                <div class="w-8 h-8 rounded-full bg-brand-500/15 flex items-center justify-center text-brand-600 text-sm flex-shrink-0"><i class="fa-solid fa-robot"></i></div>
+                <div class="p-3 rounded-2xl rounded-tl-none bg-slate-100 dark:bg-slate-800 text-xs max-w-[80%] space-y-2">
+                    <p>Hello! I am your Climate suitability assistant. Ask me questions like:</p>
+                    <button onclick="sendQuickChat('Can a Husky live in Hyderabad?')" class="w-full text-left p-1.5 rounded bg-white dark:bg-slate-700 hover:bg-slate-50 border border-slate-200/50 text-[10px] font-semibold text-brand-600 dark:text-brand-400">Can a Husky live in Hyderabad?</button>
+                    <button onclick="sendQuickChat('Explain the suitability score')" class="w-full text-left p-1.5 rounded bg-white dark:bg-slate-700 hover:bg-slate-50 border border-slate-200/50 text-[10px] font-semibold text-brand-600 dark:text-brand-400">Explain the suitability score</button>
+                    <button onclick="sendQuickChat('Suggest low-maintenance pets')" class="w-full text-left p-1.5 rounded bg-white dark:bg-slate-700 hover:bg-slate-50 border border-slate-200/50 text-[10px] font-semibold text-brand-600 dark:text-brand-400">Suggest low maintenance pets</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input box -->
+        <form onsubmit="submitChatMessage(event)" class="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 flex items-center space-x-2">
+            <input type="text" id="chat-input" placeholder="Ask about pet climates..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <button type="submit" class="w-10 h-10 rounded-xl bg-brand-500 hover:bg-brand-600 text-white flex items-center justify-center transition-all shadow-md"><i class="fa-solid fa-paper-plane"></i></button>
+        </form>
+    </div>
+
+
+    <!-- AUTH MODAL -->
+    <div id="auth-modal" style="display: none;" class="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm items-center justify-center p-4">
+        <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-2xl p-8 relative space-y-6">
+            <button onclick="closeAuthModal()" class="absolute right-6 top-6 text-slate-400 hover:text-slate-500 text-lg"><i class="fa-solid fa-xmark"></i></button>
+            
+            <div class="text-center space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-brand-500/10 text-brand-600 flex items-center justify-center text-xl mx-auto"><i class="fa-solid fa-user-lock"></i></div>
+                <h3 class="text-xl font-bold font-outfit" id="auth-modal-title">Welcome Back</h3>
+                <p class="text-slate-500 dark:text-slate-400 text-xs" id="auth-modal-subtitle">Login to your account.</p>
+            </div>
+
+            <!-- Login / Register Tabs -->
+            <div class="flex rounded-lg bg-slate-100 dark:bg-slate-800 p-1">
+                <button onclick="switchAuthView('login')" id="tab-login" class="flex-1 py-1.5 text-xs font-bold rounded-md bg-white dark:bg-slate-900 shadow-sm text-brand-600 transition-all">Login</button>
+                <button onclick="switchAuthView('register')" id="tab-register" class="flex-1 py-1.5 text-xs font-bold rounded-md text-slate-500 hover:text-slate-700 dark:text-slate-400 transition-all">Register</button>
+            </div>
+
+            <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Email Address</label>
+                    <input type="email" id="auth-email" required placeholder="you@example.com" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider">Password</label>
+                        <button type="button" onclick="handleForgotPassword()" id="btn-forgot-pwd" class="text-[10px] font-bold text-brand-600 hover:underline">Forgot?</button>
+                    </div>
+                    <input type="password" id="auth-password" required placeholder="••••••••" minlength="6" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div id="auth-confirm-password-container" class="hidden">
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Confirm Password</label>
+                    <input type="password" id="auth-confirm-password" placeholder="••••••••" minlength="6" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-gradient-to-r from-brand-600 to-blue-500 text-white font-bold transition-all shadow-md active:scale-95">
+                    Sign In
+                </button>
+            </form>
+
+            <p id="auth-status" class="text-xs text-center font-bold"></p>
+        </div>
+    </div>
+
+
+    <!-- ADD/EDIT ANIMAL MODAL (ADMIN CRUD) -->
+    <div id="animal-modal" class="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-2xl p-8 relative space-y-6 max-h-[90vh] overflow-y-auto">
+            <button onclick="closeAnimalModal()" class="absolute right-6 top-6 text-slate-400 hover:text-slate-500 text-lg bg-slate-50 dark:bg-slate-800 w-8 h-8 rounded-full flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            <h3 class="text-2xl font-bold font-outfit" id="animal-modal-title">Add New Animal Profile</h3>
+            
+            <form id="animal-form" onsubmit="submitAnimalForm(event)" class="space-y-4 grid grid-cols-2 gap-4">
+                <input type="hidden" id="edit-animal-id">
+                
+                <div class="col-span-2">
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Animal Name</label>
+                    <input type="text" id="form-name" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Scientific Name</label>
+                    <input type="text" id="form-scientific" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Category</label>
+                    <select id="form-category" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <option value="Pet">Pet</option>
+                        <option value="Livestock">Livestock</option>
+                        <option value="Wildlife">Wildlife</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Breed</label>
+                    <input type="text" id="form-breed" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Image URL</label>
+                    <input type="url" id="form-image" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div class="col-span-2">
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Habitat</label>
+                    <input type="text" id="form-habitat" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Native Region</label>
+                    <input type="text" id="form-native" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Expected Lifespan</label>
+                    <input type="text" id="form-lifespan" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div class="col-span-2 border-t border-slate-100 dark:border-slate-800 pt-4">
+                    <h4 class="font-bold text-sm text-brand-600 mb-3">Climate Tolerance Thresholds</h4>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Min Temp (°C)</label>
+                    <input type="number" step="0.1" id="form-temp-min" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Max Temp (°C)</label>
+                    <input type="number" step="0.1" id="form-temp-max" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Min Humidity (%)</label>
+                    <input type="number" id="form-humid-min" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Max Humidity (%)</label>
+                    <input type="number" id="form-humid-max" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Min Rainfall (mm)</label>
+                    <input type="number" id="form-rain-min" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Max Rainfall (mm)</label>
+                    <input type="number" id="form-rain-max" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Min Altitude (m)</label>
+                    <input type="number" id="form-alt-min" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Max Altitude (m)</label>
+                    <input type="number" id="form-alt-max" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div class="col-span-2 border-t border-slate-100 dark:border-slate-800 pt-4">
+                    <h4 class="font-bold text-sm text-brand-600 mb-3">Care & Cost Profiles</h4>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Exercise Level</label>
+                    <select id="form-exercise" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Grooming Level</label>
+                    <select id="form-grooming" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                    </select>
+                </div>
+
+                <div class="col-span-2">
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Food / Diet Recommendations</label>
+                    <textarea id="form-food" rows="2" class="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Water Need</label>
+                    <input type="text" id="form-water" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Monthly Upkeep Cost ($)</label>
+                    <input type="number" step="0.01" id="form-cost" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+
+                <div class="col-span-2">
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Shelter Requirements</label>
+                    <textarea id="form-shelter" rows="2" class="w-full px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                </div>
+
+                <button type="submit" class="col-span-2 w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-600 to-blue-500 text-white font-bold transition-all shadow-md hover:shadow-lg active:scale-95">
+                    Save Animal Profile
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Application Javascript File -->
+    <script src="app.js?v=8"></script>
+</body>
+</html>
