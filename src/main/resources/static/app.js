@@ -275,40 +275,76 @@ async function handleAuthSubmit(event) {
     const submitBtn = document.getElementById('auth-submit-btn');
     const client = getSupabase();
 
+    if (!email || !password) {
+        status.textContent = 'Please enter your email and password.';
+        status.className = 'text-xs text-center font-bold text-rose-500';
+        return;
+    }
+
     status.textContent = 'Processing...';
     status.className = 'text-xs text-center font-bold text-slate-400';
     submitBtn.disabled = true;
 
     try {
         if (!client) {
-            throw new Error("Supabase client failed to initialize. Please check network connection.");
+            throw new Error('Authentication service unavailable. Please refresh the page.');
         }
+
         if (currentAuthView === 'login') {
+            status.textContent = 'Signing in...';
             const { data, error } = await client.auth.signInWithPassword({ email, password });
-            if (error) throw error;
+
+            if (error) {
+                if (error.message.toLowerCase().includes('invalid login credentials') ||
+                    error.message.toLowerCase().includes('invalid credentials')) {
+                    throw new Error('❌ Wrong email or password. Please try again.');
+                } else if (error.message.toLowerCase().includes('email not confirmed')) {
+                    await client.auth.resend({ type: 'signup', email });
+                    throw new Error('📧 Email not confirmed. We resent the link — check your inbox, click it, then sign in again.');
+                } else {
+                    throw new Error(error.message);
+                }
+            }
+
+            status.textContent = 'Logged in! Loading...';
             await syncWithBackend(data.user.email, data.session);
+
         } else {
-            const confirm = document.getElementById('auth-confirm-password').value;
-            if (password !== confirm) {
-                throw new Error("Passwords do not match!");
+            const confirmPwd = document.getElementById('auth-confirm-password').value;
+            if (password !== confirmPwd) {
+                throw new Error('Passwords do not match!');
             }
+            if (password.length < 6) {
+                throw new Error('Password must be at least 6 characters.');
+            }
+
+            status.textContent = 'Creating account...';
             const { data, error } = await client.auth.signUp({ email, password });
-            if (error) throw error;
-            
-            if (data.user && data.user.identities && data.user.identities.length === 0) {
-                throw new Error("Email already registered. Try logging in.");
+
+            if (error) {
+                if (error.message.toLowerCase().includes('already registered') ||
+                    error.message.toLowerCase().includes('user already registered')) {
+                    throw new Error('This email is already registered. Please sign in instead.');
+                }
+                throw new Error(error.message);
             }
-            
-            status.textContent = '✅ Registration successful! Please check your email to verify (if enabled).';
-            status.className = 'text-xs text-center font-bold text-brand-500';
-            
+
+            if (data.user && data.user.identities && data.user.identities.length === 0) {
+                throw new Error('This email is already registered. Please sign in instead.');
+            }
+
             if (data.session) {
+                status.textContent = '✅ Account created! Logging you in...';
+                status.className = 'text-xs text-center font-bold text-brand-500';
                 await syncWithBackend(data.user.email, data.session);
+            } else {
+                status.textContent = '✅ Account created! Check your email, click the confirmation link, then sign in.';
+                status.className = 'text-xs text-center font-bold text-brand-500';
             }
         }
     } catch (err) {
-        console.error("Auth Error:", err);
-        status.textContent = err.message || 'An error occurred during authentication.';
+        console.error('Auth Error:', err);
+        status.textContent = err.message || 'An unexpected error occurred.';
         status.className = 'text-xs text-center font-bold text-rose-500';
     } finally {
         submitBtn.disabled = false;
